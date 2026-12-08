@@ -153,11 +153,15 @@ class Handler(SimpleHTTPRequestHandler):
                         "error": data.get("errorMessage") or data.get("error"),
                     })
                 except HTTPError as exc:
-                    try:
-                        detail = json.loads(exc.read()).get("error", "Jupiter quote failed.")
-                    except Exception:
-                        detail = "Jupiter quote failed. Check rate limits and API access."
-                    results.append({"share": quote_item.get("share"), "error": f"Jupiter HTTP {exc.code}: {detail}"})
+                    if exc.code == 400:
+                        detail = "No Jupiter route is available for this token and amount."
+                    else:
+                        try:
+                            detail = json.loads(exc.read()).get("error", "Jupiter quote failed.")
+                        except Exception:
+                            detail = "Jupiter quote failed. Check rate limits and API access."
+                        detail = f"Jupiter HTTP {exc.code}: {detail}"
+                    results.append({"share": quote_item.get("share"), "error": detail})
                 except (URLError, TimeoutError):
                     results.append({"share": quote_item.get("share"), "error": "Could not reach Jupiter. Try again shortly."})
             return self._json(200, {"quotes": results})
