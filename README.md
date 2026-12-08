@@ -4,25 +4,33 @@ Wallet balances enriched with CoinGecko market data, volume scenarios, live read
 
 ## Run locally
 
-Python 3.10+ is required; there are no third-party dependencies.
-
-In PowerShell, set the key for this terminal session and start the app:
+Python 3.10+ is required; there are no third-party dependencies. Copy `.env.example` as a reference, then set environment variables in your terminal. The server reads process environment variables; it does not load a `.env` file automatically.
 
 ```powershell
 $env:COINGECKO_API_KEY = "your_analyst_api_key"
+$env:JUPITER_API_KEY = "your_jupiter_api_key" # optional; raises quote rate limits
+$env:SOLANA_RPC_URL = "your_helius_or_other_https_rpc_url"
 python server.py
 ```
 
-Then open <http://127.0.0.1:8769>. The API keys stay on the server and are never sent to the browser. Do not commit real keys.
+Then open <http://127.0.0.1:8769>. CoinGecko and Jupiter keys stay on the server and are never sent to the browser. Do not commit real keys.
+
+## How CoinGecko API is used
+
+The backend requests CoinGecko API's Solana on-chain token endpoint with `include=top_pools` for wallet token mints. Its response supplies token names and symbols, USD price, 24-hour volume, reserve data, and top-pool details. The app uses those fields to estimate priced holdings and show pool liquidity and volume context. These market values and volume-based scenarios are estimates, not executable sale amounts. See [Token Data by Token Addresses](https://docs.coingecko.com/reference/tokens-data-contract-addresses).
+
+## How Solana is used
+
+The app reads public Solana mainnet account data. It calls `getBalance` for SOL and `getTokenAccountsByOwner` for both the original SPL Token Program and Token-2022. The backend proxies those read-only requests through `SOLANA_RPC_URL` (the public mainnet RPC is the default). The app does not connect to a wallet, request a signature, submit a transaction, or move funds.
 
 ## Data flow
 
 1. The browser sends a public wallet address to the same-origin backend, which proxies only the required read-only Solana RPC methods.
-2. The browser sends token mint addresses to the backend.
-3. The backend calls CoinGecko's Solana multi-token endpoint with top-pool data and returns matching token and pool data.
+2. The browser sends discovered token mint addresses to the backend.
+3. The backend calls CoinGecko API for token market data and top pools, then returns the matching data to the browser.
 4. The browser calculates balance × price for a labeled spot estimate and shows token-level scenarios at 5%, 10%, and 20% of reported 24-hour token volume.
 
-CoinGecko onchain token data returns metadata, price, 24-hour volume, reserve data, and top-pool relationships. See [Token Data by Token Addresses](https://docs.coingecko.com/reference/tokens-data-contract-addresses). Native SOL is priced using the wrapped SOL mint. The app uses `https://api.mainnet.solana.com` by default; set `SOLANA_RPC_URL` to your provider's HTTPS endpoint if the public RPC blocks or rate-limits the service.
+Native SOL is priced using the wrapped SOL mint. If the public Solana RPC blocks or rate-limits the service, set `SOLANA_RPC_URL` to a provider's HTTPS endpoint.
 
 ## Read-only Jupiter quotes
 
@@ -33,3 +41,11 @@ The quote-to-spot difference compares Jupiter's quoted USDC output with CoinGeck
 ## Portfolio report
 
 After loading a wallet, **Download report** saves a standalone HTML file locally. It contains the wallet snapshot, priced-asset coverage, concentration indicator, token balances and values, top-pool depth and 24-hour volume, plus any Jupiter quote-only results requested during the current session. The report is generated in the browser; it is not uploaded or shared. Volume-based exit estimates remain heuristics and are intentionally labeled as such in the app.
+
+## Built during the hackathon
+
+Exitability was built for the Long Tail hackathon. The hackathon work includes read-only Solana wallet discovery, CoinGecko API token and pool enrichment, liquidity and volume context, Jupiter quote-only comparisons, and the downloadable local report.
+
+## Screenshots
+
+Add 2–4 screenshots or GIFs of the live app here before submitting. Include the landing page and a real wallet analysis with its data sources visible. Do not use fabricated balances or quotes.
