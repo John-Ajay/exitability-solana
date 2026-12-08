@@ -1,0 +1,35 @@
+# Exitability — Stage 5
+
+Wallet balances enriched with CoinGecko market data, volume scenarios, live read-only Jupiter route quotes, and a locally downloadable portfolio report.
+
+## Run locally
+
+Python 3.10+ is required; there are no third-party dependencies.
+
+In PowerShell, set the key for this terminal session and start the app:
+
+```powershell
+$env:COINGECKO_API_KEY = "your_analyst_api_key"
+python server.py
+```
+
+Then open <http://127.0.0.1:8769>. The API keys stay on the server and are never sent to the browser. Do not commit real keys.
+
+## Data flow
+
+1. The browser reads the public wallet's SOL and SPL token balances from Solana mainnet RPC.
+2. The browser sends only token mint addresses to the local backend.
+3. The backend calls CoinGecko's Solana multi-token endpoint with top-pool data and returns matching token and pool data.
+4. The browser calculates balance × price for a labeled spot estimate and shows token-level scenarios at 5%, 10%, and 20% of reported 24-hour token volume.
+
+CoinGecko onchain token data returns metadata, price, 24-hour volume, reserve data, and top-pool relationships. See [Token Data by Token Addresses](https://docs.coingecko.com/reference/tokens-data-contract-addresses). Native SOL is priced using the wrapped SOL mint.
+
+## Read-only Jupiter quotes
+
+Each holding row can request quotes for 25%, 50%, and 100% of that token balance to USDC. The backend calls Jupiter Swap API V2 GET /order without a taker, so it gets quote data only and no transaction to sign. Jupiter keyless calls are rate-limited; three quote sizes may take several seconds. Set JUPITER_API_KEY locally for a higher API limit. Quotes are estimates and are never executed by this app.
+
+The quote-to-spot difference compares Jupiter's quoted USDC output with CoinGecko's spot valuation for the same amount. It includes routing, fees, and quote timing, so it should not be interpreted as a pure price-impact figure.
+
+## Portfolio report
+
+After loading a wallet, **Download report** saves a standalone HTML file locally. It contains the wallet snapshot, priced-asset coverage, concentration indicator, token balances and values, top-pool depth and 24-hour volume, plus any Jupiter quote-only results requested during the current session. The report is generated in the browser; it is not uploaded or shared. Volume-based exit estimates remain heuristics and are intentionally labeled as such in the app.
