@@ -1,4 +1,4 @@
-# Exitability — Stage 5
+# Exitability — Solana wallet liquidity explorer
 
 Wallet balances enriched with CoinGecko market data, volume scenarios, live read-only Jupiter route quotes, and a locally downloadable portfolio report.
 
