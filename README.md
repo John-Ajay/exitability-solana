@@ -26,7 +26,7 @@ CoinGecko onchain token data returns metadata, price, 24-hour volume, reserve da
 
 ## Read-only Jupiter quotes
 
-Each holding row can request quotes for 25%, 50%, and 100% of that token balance to USDC. The backend calls Jupiter Swap API V2 GET /order without a taker, so it gets quote data only and no transaction to sign. Jupiter keyless calls are rate-limited; three quote sizes may take several seconds. Set JUPITER_API_KEY locally for a higher API limit. Quotes are estimates and are never executed by this app.
+Each holding row can request quotes for 25%, 50%, and 100% of that token balance to USDC. Zero balances do not show a quote action, and USDC holdings are marked as already being in the quote currency. The backend calls Jupiter Swap API V2 GET /order without a taker, so it gets quote data only and no transaction to sign. Jupiter keyless calls are rate-limited; three quote sizes may take several seconds. Set JUPITER_API_KEY locally for a higher API limit. Quotes are estimates and are never executed by this app.
 
 The quote-to-spot difference compares Jupiter's quoted USDC output with CoinGecko's spot valuation for the same amount. It includes routing, fees, and quote timing, so it should not be interpreted as a pure price-impact figure.
 

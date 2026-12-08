@@ -121,8 +121,10 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(400, {"error": "Invalid input token mint."})
             if not isinstance(output_mint, str) or not BASE58.fullmatch(output_mint):
                 return self._json(400, {"error": "Invalid output token mint."})
+            if input_mint == output_mint:
+                return self._json(400, {"error": "Input and output token are the same; no quote is needed."})
             if not isinstance(quotes, list) or not quotes or len(quotes) > 3:
-                return self._json(400, {"error": "Provide up to three quote amounts."})
+                return self._json(400, {"error": "Provide between one and three quote amounts."})
             if any(not isinstance(q, dict) or not AMOUNT.fullmatch(str(q.get("amount", ""))) or int(q["amount"]) <= 0 for q in quotes):
                 return self._json(400, {"error": "Quote amounts must be positive integer token units."})
             key = os.environ.get("JUPITER_API_KEY", "").strip()

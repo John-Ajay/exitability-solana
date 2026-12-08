@@ -16,7 +16,7 @@
   <style>
     .scenarios{display:flex;justify-content:flex-end;gap:9px}.scenario{font-size:10px;line-height:1.35;color:#8e99aa;text-align:right}.scenario b{display:block;color:#e0e6ef;font-size:11px;font-weight:650}.poolname{font-size:12px;color:#c5cfdd}.poolmint{font:10px ui-monospace,monospace;color:#758091}.ratio{font-size:11px;color:#a9b3c2;text-align:right;margin-top:4px}.ratio.high{color:#ffb17c}
   </style>
-  <style>.quote-button{background:#1c2630;border:1px solid #384653;border-radius:7px;color:#dce7f2;padding:8px 10px;cursor:pointer;font-size:11px}.quote-button:hover{border-color:#9cc66b;color:#d8ff9a}.quote-button:disabled{opacity:.55;cursor:wait}.quote-detail td{background:#0d1117;padding:14px 18px}.quote-grid{display:flex;gap:12px;flex-wrap:wrap}.quote-card{min-width:145px;background:#141a22;border:1px solid #29313c;border-radius:9px;padding:11px 13px}.quote-card small{display:block;color:#8f9bad;font-size:10px}.quote-card b{display:block;font-size:15px;margin:3px 0}.quote-card span{font-size:10px;color:#9facba}.quote-error{color:#ffad9f;font-size:12px}.quote-pending{color:#a8b2c1;font-size:12px}.report-button{background:#1b222c;border:1px solid #384653;border-radius:9px;color:#e6edf6;padding:10px 14px;cursor:pointer;font-weight:650}.report-button:hover{border-color:#9cc66b;color:#d8ff9a}.summary-tools{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.report-hint{font-size:11px;color:#788496}</style>
+  <style>.quote-button{background:#1c2630;border:1px solid #384653;border-radius:7px;color:#dce7f2;padding:8px 10px;cursor:pointer;font-size:11px}.quote-button:hover{border-color:#9cc66b;color:#d8ff9a}.quote-button:disabled{opacity:.55;cursor:wait}.quote-unavailable{color:#8f9bad;font-size:11px}.quote-detail td{background:#0d1117;padding:14px 18px}.quote-grid{display:flex;gap:12px;flex-wrap:wrap}.quote-card{min-width:145px;background:#141a22;border:1px solid #29313c;border-radius:9px;padding:11px 13px}.quote-card small{display:block;color:#8f9bad;font-size:10px}.quote-card b{display:block;font-size:15px;margin:3px 0}.quote-card span{font-size:10px;color:#9facba}.quote-error{color:#ffad9f;font-size:12px}.quote-pending{color:#a8b2c1;font-size:12px}.report-button{background:#1b222c;border:1px solid #384653;border-radius:9px;color:#e6edf6;padding:10px 14px;cursor:pointer;font-weight:650}.report-button:hover{border-color:#9cc66b;color:#d8ff9a}.summary-tools{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.report-hint{font-size:11px;color:#788496}</style>
 </head>
 <body>
   <main class="shell">
@@ -81,6 +81,12 @@
       }));
       return results.flat();
     }
+    function quoteAmounts(rawAmount) {
+      let base;
+      try { base = BigInt(rawAmount || "0"); } catch { return []; }
+      if (base <= 0n) return [];
+      return [25,50,100].map(share=>({share,amount:(base*BigInt(share)/100n).toString()})).filter(q=>BigInt(q.amount)>0n);
+    }
     function renderHolding(h, index) {
       const value = Number.isFinite(h.price) ? h.balance * h.price : null;
       const days = share => {
@@ -93,8 +99,14 @@
       const pool = h.poolName
         ? '<div class="poolname">' + esc(h.poolName) + '</div><div class="poolmint">' + esc(short(h.poolAddress)) + '</div>'
         : '<span class="poolmint">No pool found</span>';
+      const quoteSizes = quoteAmounts(h.rawAmount).length;
+      const quoteControl = h.address === USDC_MINT
+        ? '<span class="quote-unavailable">Already USDC</span>'
+        : quoteSizes === 0
+          ? '<span class="quote-unavailable">No balance to quote</span>'
+          : '<button class="quote-button" data-quote-index="' + index + '">Quote ' + quoteSizes + ' size' + (quoteSizes === 1 ? '' : 's') + '</button>';
       const scenarios = '<div class="scenarios"><div class="scenario">5%<b>' + days(.05) + '</b></div><div class="scenario">10%<b>' + days(.10) + '</b></div><div class="scenario">20%<b>' + days(.20) + '</b></div></div><div class="ratio' + (ratio > .25 ? ' high' : '') + '">' + (ratio === null ? 'Holding / pool: —' : 'Holding ÷ top-pool reserves: ' + (ratio * 100).toFixed(1) + '%') + '</div>';
-      return '<tr><td><div class="token"><span class="coin">' + esc(h.isSol ? '◎' : (h.ticker || 'SPL').slice(0,4).toUpperCase()) + '</span><div><div>' + esc(h.name) + '</div><div class="mint">' + esc(h.isSol ? 'Native SOL' : short(h.mint)) + '</div></div></div></td><td class="num">' + usd(value) + '</td><td>' + pool + '</td><td class="num">' + usd(h.poolReserve) + '</td><td class="num">' + usd(h.volume) + '</td><td>' + scenarios + '</td><td><button class="quote-button" data-quote-index="' + index + '">Quote 3 sizes</button></td></tr><tr class="quote-detail" id="quote-detail-' + index + '" hidden><td colspan="7"></td></tr>';
+      return '<tr><td><div class="token"><span class="coin">' + esc(h.isSol ? '◎' : (h.ticker || 'SPL').slice(0,4).toUpperCase()) + '</span><div><div>' + esc(h.name) + '</div><div class="mint">' + esc(h.isSol ? 'Native SOL' : short(h.mint)) + '</div></div></div></td><td class="num">' + usd(value) + '</td><td>' + pool + '</td><td class="num">' + usd(h.poolReserve) + '</td><td class="num">' + usd(h.volume) + '</td><td>' + scenarios + '</td><td>' + quoteControl + '</td></tr><tr class="quote-detail" id="quote-detail-' + index + '" hidden><td colspan="7"></td></tr>';
     }
     function updateQuoteCount() { $("quote-count").textContent = String(currentHoldings.filter(h=>Array.isArray(h.quoteResults)).length); }
     function downloadReport() {
@@ -114,8 +126,9 @@
     async function requestQuotes(index) {
       const h = currentHoldings[index], button = document.querySelector('[data-quote-index="' + index + '"]'), detail = $("quote-detail-" + index);
       if (!h || !button || !detail) return;
-      const base = BigInt(h.rawAmount), shares = [25,50,100];
-      const quotes = shares.map(share=>({share,amount:(base*BigInt(share)/100n).toString()})).filter(q=>BigInt(q.amount)>0n);
+      if (h.address === USDC_MINT) return;
+      const quotes = quoteAmounts(h.rawAmount);
+      if (!quotes.length) return;
       button.disabled = true; button.textContent = "Quoting…";
       detail.hidden = false; detail.firstElementChild.innerHTML = '<div class="quote-pending">Requesting quote-only routes from Jupiter. This may take a few seconds.</div>';
       try {
