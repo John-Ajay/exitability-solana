@@ -15,6 +15,8 @@ BASE58 = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
 AMOUNT = re.compile(r"^[0-9]{1,40}$")
 JUPITER_LOCK = threading.Lock()
 LAST_JUPITER_CALL = 0.0
+SOLANA_RPC_METHODS = {"getBalance", "getTokenAccountsByOwner"}
+DEFAULT_SOLANA_RPC_URL = "https://api.mainnet.solana.com"
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -31,6 +33,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        if self.path == "/api/solana/rpc":
+            return self.solana_rpc()
         if self.path == "/api/jupiter/quotes":
             return self.jupiter_quotes()
         if self.path != "/api/coingecko/tokens":
@@ -64,6 +68,44 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(502, {"error": "Could not reach CoinGecko. Try again shortly."})
         except (ValueError, TypeError, KeyError):
             return self._json(400, {"error": "Invalid request."})
+
+    def solana_rpc(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 16000:
+                return self._json(400, {"error": "Invalid Solana RPC request size."})
+            payload = json.loads(self.rfile.read(length))
+            method = payload.get("method")
+            params = payload.get("params")
+            if method not in SOLANA_RPC_METHODS or not isinstance(params, list):
+                return self._json(400, {"error": "Unsupported Solana RPC method."})
+
+            rpc_url = os.environ.get("SOLANA_RPC_URL", DEFAULT_SOLANA_RPC_URL).strip()
+            if not rpc_url.startswith("https://"):
+                return self._json(500, {"error": "SOLANA_RPC_URL must use HTTPS."})
+            body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+            request = Request(rpc_url, data=body, method="POST", headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": "Exitability/1.0",
+            })
+            with urlopen(request, timeout=25) as response:
+                data = json.loads(response.read())
+            if not isinstance(data, dict):
+                return self._json(502, {"error": "Solana RPC returned an invalid response."})
+            return self._json(200, data)
+        except HTTPError as exc:
+            if exc.code == 403:
+                detail = "The configured Solana RPC blocked this request. Set SOLANA_RPC_URL to an RPC provider endpoint that allows your app."
+            elif exc.code == 429:
+                detail = "The configured Solana RPC is rate-limiting requests. Try again shortly or use a provider endpoint."
+            else:
+                detail = f"The configured Solana RPC returned HTTP {exc.code}."
+            return self._json(exc.code if 400 <= exc.code < 500 else 502, {"error": detail})
+        except (URLError, TimeoutError):
+            return self._json(502, {"error": "Could not reach the configured Solana RPC. Try again shortly."})
+        except (ValueError, TypeError, KeyError):
+            return self._json(400, {"error": "Invalid Solana RPC request."})
 
     def jupiter_quotes(self):
         global LAST_JUPITER_CALL

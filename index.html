@@ -37,7 +37,6 @@
     <footer class="footer"><span><i class="pulse"></i>Solana mainnet · read-only</span><span class="source">Market data powered by CoinGecko · refreshed per lookup</span></footer>
   </main>
   <script>
-    const RPC = "https://api.mainnet-beta.solana.com";
     const TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
     const WRAPPED_SOL = "So11111111111111111111111111111111111111112";
     const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
@@ -47,9 +46,9 @@
     let snapshotTotal = 0;
     const short = (s) => s.length > 17 ? `${s.slice(0,7)}…${s.slice(-6)}` : s;
     async function rpc(method, params) {
-      const response = await fetch(RPC, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
-      if (!response.ok) throw new Error(`Solana RPC returned HTTP ${response.status}. Try again in a moment.`);
+      const response = await fetch("/api/solana/rpc", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({method,params})});
       const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || `Solana RPC returned HTTP ${response.status}. Try again in a moment.`);
       if (payload.error) throw new Error(payload.error.message || "Solana RPC request failed.");
       return payload.result;
     }

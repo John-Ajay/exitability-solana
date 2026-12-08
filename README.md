@@ -17,12 +17,12 @@ Then open <http://127.0.0.1:8769>. The API keys stay on the server and are never
 
 ## Data flow
 
-1. The browser reads the public wallet's SOL and SPL token balances from Solana mainnet RPC.
-2. The browser sends only token mint addresses to the local backend.
+1. The browser sends a public wallet address to the same-origin backend, which proxies only the required read-only Solana RPC methods.
+2. The browser sends token mint addresses to the backend.
 3. The backend calls CoinGecko's Solana multi-token endpoint with top-pool data and returns matching token and pool data.
 4. The browser calculates balance × price for a labeled spot estimate and shows token-level scenarios at 5%, 10%, and 20% of reported 24-hour token volume.
 
-CoinGecko onchain token data returns metadata, price, 24-hour volume, reserve data, and top-pool relationships. See [Token Data by Token Addresses](https://docs.coingecko.com/reference/tokens-data-contract-addresses). Native SOL is priced using the wrapped SOL mint.
+CoinGecko onchain token data returns metadata, price, 24-hour volume, reserve data, and top-pool relationships. See [Token Data by Token Addresses](https://docs.coingecko.com/reference/tokens-data-contract-addresses). Native SOL is priced using the wrapped SOL mint. The app uses `https://api.mainnet.solana.com` by default; set `SOLANA_RPC_URL` to your provider's HTTPS endpoint if the public RPC blocks or rate-limits the service.
 
 ## Read-only Jupiter quotes
 
