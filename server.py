@@ -122,7 +122,7 @@ class Handler(SimpleHTTPRequestHandler):
             if years not in (1, 3, 5):
                 return self._json(400, {"error": "Choose a history window of 1, 3, or 5 years."})
 
-            # Helius' parsed address endpoint supports paginated history.
+            # Helius' Parsed Events address-history endpoint supports paginated history.
             # Keep this bounded to 3 x 100 records per request to protect credits.
             rpc_url = os.environ.get("SOLANA_RPC_URL", "").strip()
             if "helius" not in rpc_url.lower():
@@ -135,27 +135,39 @@ class Handler(SimpleHTTPRequestHandler):
 
             cutoff = int(time.time()) - years * 365 * 24 * 60 * 60
             transactions = []
-            before_signature = None
+            pagination_token = None
             truncated = False
             for _ in range(3):
-                params = {"api-key": api_key, "limit": 100, "gte-time": cutoff, "token-accounts": "balanceChanged"}
-                if before_signature:
-                    params["before-signature"] = before_signature
-                # Helius' REST route is /transactions with no trailing slash.
-                url = f"https://api-mainnet.helius-rpc.com/v0/addresses/{quote(address, safe='')}/transactions?{urlencode(params)}"
-                request = Request(url, headers={"Accept": "application/json", "User-Agent": "Exitability/1.0"})
+                params = {"api-key": api_key}
+                url = f"https://mainnet.helius-rpc.com/v1/parsed-events/transaction-history?{urlencode(params)}"
+                body = {
+                    "address": address,
+                    "limit": 100,
+                    "sortOrder": "desc",
+                    "commitment": "confirmed",
+                    "tokenAccounts": "balanceChanged",
+                    "time": {"gte": cutoff},
+                }
+                if pagination_token:
+                    body["paginationToken"] = pagination_token
+                request = Request(url, data=json.dumps(body).encode(), method="POST", headers={
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "Exitability/1.0",
+                })
                 with urlopen(request, timeout=45) as response:
-                    batch = json.loads(response.read())
-                if not isinstance(batch, list):
-                    batch = []
+                    page = json.loads(response.read())
+                if not isinstance(page, dict) or not isinstance(page.get("data"), list):
+                    return self._json(502, {"error": "Helius returned an unreadable history page."})
+                batch = page["data"]
                 transactions.extend(batch)
                 if len(batch) < 100:
                     break
-                before_signature = batch[-1].get("signature") if isinstance(batch[-1], dict) else None
-                if not before_signature:
+                pagination_token = page.get("paginationToken")
+                if not pagination_token:
                     break
             else:
-                truncated = bool(before_signature)
+                truncated = bool(pagination_token)
 
             rows = []
             protocol_counts = {}
@@ -163,14 +175,17 @@ class Handler(SimpleHTTPRequestHandler):
             for tx in transactions:
                 if not isinstance(tx, dict):
                     continue
-                source = str(tx.get("source") or "")
-                kind = str(tx.get("type") or "")
-                description = str(tx.get("description") or "")
+                parsed = tx.get("parsed") if isinstance(tx.get("parsed"), dict) else {}
+                summary = parsed.get("summary") if isinstance(parsed.get("summary"), dict) else {}
+                parsed_data = summary.get("parsedData") if isinstance(summary.get("parsedData"), dict) else {}
+                source = str(parsed_data.get("protocol") or "")
+                kind = str(summary.get("type") or "")
+                description = str(summary.get("description") or "")
                 searchable = " ".join((source, kind, description)).lower()
                 protocols = [name for name in ("Jupiter", "Jito", "Marinade", "Kamino", "Tensor", "Drift", "Orca", "Raydium", "Sanctum", "Pyth", "Wormhole", "Magic Eden") if name.lower() in searchable]
                 for name in protocols:
                     protocol_counts[name] = protocol_counts.get(name, 0) + 1
-                for transfer in tx.get("tokenTransfers", []) or []:
+                for transfer in parsed.get("tokenTransfers", []) or []:
                     if not isinstance(transfer, dict):
                         continue
                     recipient = transfer.get("toUserAccount") or transfer.get("to")
@@ -178,13 +193,13 @@ class Handler(SimpleHTTPRequestHandler):
                         incoming.append({
                             "symbol": transfer.get("tokenSymbol") or transfer.get("symbol") or "Unknown token",
                             "mint": transfer.get("mint") or "",
-                            "amount": transfer.get("tokenAmount") or transfer.get("amount"),
+                            "amount": transfer.get("tokenAmount") or transfer.get("rawTokenAmount") or transfer.get("amount"),
                             "signature": tx.get("signature", ""),
-                            "timestamp": tx.get("timestamp"),
+                            "timestamp": parsed.get("blockTime"),
                         })
                 rows.append({
                     "signature": tx.get("signature", ""),
-                    "timestamp": tx.get("timestamp"),
+                    "timestamp": parsed.get("blockTime"),
                     "type": kind or "TRANSACTION",
                     "source": source or "Unknown program",
                     "description": description,
@@ -202,7 +217,7 @@ class Handler(SimpleHTTPRequestHandler):
             })
         except HTTPError as exc:
             if exc.code in (401, 403):
-                detail = "Helius denied historical transaction access. Check that SOLANA_RPC_URL has a valid Helius key and plan access for getTransactionsForAddress."
+                detail = "Helius denied historical transaction access. Check that the Helius API key is valid and that the project can access Parsed Events."
             elif exc.code == 429:
                 detail = "Helius rate-limited the history scan. Wait briefly and try again."
             else:
