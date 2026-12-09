@@ -53,4 +53,12 @@ Exitability was built for the Long Tail hackathon. The hackathon work includes r
 
 ## Screenshots
 
-Add 2–4 screenshots or GIFs of the live app here before submitting. Include the landing page and a real wallet analysis with its data sources visible. Do not use fabricated balances or quotes.
+The screenshots below show the intro page, the liquidity explorer with a wallet analysis, token holdings and quote controls, and the Airdrop Intelligence activity report.
+
+| Intro page | Liquidity analysis |
+| --- | --- |
+| <img src="assets/screenshots/01-intro.png" alt="Exitability intro page" width="100%"> | <img src="assets/screenshots/02-liquidity-analysis.png" alt="Liquidity explorer with wallet analysis" width="100%"> |
+
+| Holdings and Jupiter quotes | Airdrop Intelligence report |
+| --- | --- |
+| <img src="assets/screenshots/03-holdings-and-quotes.png" alt="Wallet holdings, pool depth, and Jupiter quote controls" width="100%"> | <img src="assets/screenshots/04-airdrop-activity.png" alt="Parsed wallet activity and airdrop intelligence results" width="100%"> |
