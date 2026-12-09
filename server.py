@@ -141,7 +141,8 @@ class Handler(SimpleHTTPRequestHandler):
                 params = {"api-key": api_key, "limit": 100, "gte-time": cutoff, "token-accounts": "balanceChanged"}
                 if before_signature:
                     params["before-signature"] = before_signature
-                url = f"https://api-mainnet.helius-rpc.com/v0/addresses/{quote(address, safe='')}/transactions/?{urlencode(params)}"
+                # Helius' REST route is /transactions with no trailing slash.
+                url = f"https://api-mainnet.helius-rpc.com/v0/addresses/{quote(address, safe='')}/transactions?{urlencode(params)}"
                 request = Request(url, headers={"Accept": "application/json", "User-Agent": "Exitability/1.0"})
                 with urlopen(request, timeout=45) as response:
                     batch = json.loads(response.read())
