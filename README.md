@@ -1,6 +1,6 @@
 # Exitability — Solana wallet intelligence
 
-Two focused pages: a wallet liquidity report with CoinGecko market data and read-only Jupiter route quotes, plus a separate airdrop intelligence page with bounded parsed-history scans and a link to Jupiter's official eligibility checker.
+An intro page welcomes visitors, then links into two focused tools: a wallet liquidity report with CoinGecko market data and read-only Jupiter route quotes, plus a separate airdrop intelligence page with bounded parsed-history scans and a link to Jupiter's official eligibility checker.
 
 ## Run locally
 
@@ -14,7 +14,7 @@ $env:HELIUS_API_KEY = "your_helius_api_key" # optional if api-key is already in 
 python server.py
 ```
 
-Then open <http://127.0.0.1:8769>. CoinGecko and Jupiter keys stay on the server and are never sent to the browser. Do not commit real keys.
+Then open <http://127.0.0.1:8769> for the intro page. Choose **Open Liquidity Explorer** to enter the existing wallet analysis. CoinGecko and Jupiter keys stay on the server and are never sent to the browser. Do not commit real keys.
 
 ## How CoinGecko API is used
 

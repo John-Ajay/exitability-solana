@@ -23,6 +23,11 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def do_GET(self):
+        if urlparse(self.path).path == "/":
+            self.path = "/welcome.html"
+        return super().do_GET()
+
     def _json(self, status, payload):
         body = json.dumps(payload).encode()
         self.send_response(status)
