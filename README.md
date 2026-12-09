@@ -1,6 +1,6 @@
-# Exitability — Solana wallet liquidity explorer
+# Exitability — Solana wallet intelligence
 
-Wallet balances enriched with CoinGecko market data, volume scenarios, live read-only Jupiter route quotes, and a locally downloadable portfolio report.
+Two focused pages: a wallet liquidity report with CoinGecko market data and read-only Jupiter route quotes, plus a separate airdrop intelligence page with bounded parsed-history scans and a link to Jupiter's official eligibility checker.
 
 ## Run locally
 
@@ -10,6 +10,7 @@ Python 3.10+ is required; there are no third-party dependencies. Copy `.env.exam
 $env:COINGECKO_API_KEY = "your_analyst_api_key"
 $env:JUPITER_API_KEY = "your_jupiter_api_key" # optional; raises quote rate limits
 $env:SOLANA_RPC_URL = "your_helius_or_other_https_rpc_url"
+$env:HELIUS_API_KEY = "your_helius_api_key" # optional if api-key is already in SOLANA_RPC_URL
 python server.py
 ```
 
@@ -21,7 +22,11 @@ The backend requests CoinGecko API's Solana on-chain token endpoint with `includ
 
 ## How Solana is used
 
-The app reads public Solana mainnet account data. It calls `getBalance` for SOL and `getTokenAccountsByOwner` for both the original SPL Token Program and Token-2022. The backend proxies those read-only requests through `SOLANA_RPC_URL` (the public mainnet RPC is the default). The app does not connect to a wallet, request a signature, submit a transaction, or move funds.
+The app reads public Solana mainnet account data. The liquidity page calls `getBalance` for SOL and `getTokenAccountsByOwner` for both the original SPL Token Program and Token-2022. The backend proxies those read-only requests through `SOLANA_RPC_URL` (the public mainnet RPC is the default). The app does not connect to a wallet, request a signature, submit a transaction, or move funds.
+
+The separate `/airdrops.html` page can request up to three pages of 100 parsed transactions for a selected 1, 3, or 5 year window using Helius' parsed address history endpoint. Set `HELIUS_API_KEY`, or use a Helius `SOLANA_RPC_URL` that already contains its `api-key` query parameter. Helius access is required for this page; if it is unavailable, liquidity analysis continues to work. The scan summarizes protocol names and incoming token transfers in the returned sample. It is bounded to 300 records per scan to control RPC usage. See [Helius transaction history documentation](https://www.helius.dev/docs/api-reference/enhanced-transactions/gettransactionsbyaddress).
+
+Activity and eligibility are deliberately separate. On-chain history may show protocol interactions or incoming tokens, but it cannot by itself prove an incoming transfer was an airdrop, reveal every historical snapshot, or confirm an allocation. The page links to [Jupiter's official Airdrop Checker](https://jup.ag/portfolio/airdrop-checker) for its curated eligibility, claim, and expiry statuses. Jupiter notes that its checker does not cover every Solana airdrop. CoinGecko and Jupiter swap quotes are not airdrop eligibility sources.
 
 ## Data flow
 

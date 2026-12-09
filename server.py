@@ -7,7 +7,7 @@ import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import parse_qs, quote, urlencode, urlparse
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
@@ -37,6 +37,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.solana_rpc()
         if self.path == "/api/jupiter/quotes":
             return self.jupiter_quotes()
+        if self.path == "/api/solana/history":
+            return self.solana_history()
         if self.path != "/api/coingecko/tokens":
             return self._json(404, {"error": "Not found"})
         key = os.environ.get("COINGECKO_API_KEY", "").strip()
@@ -106,6 +108,109 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(502, {"error": "Could not reach the configured Solana RPC. Try again shortly."})
         except (ValueError, TypeError, KeyError):
             return self._json(400, {"error": "Invalid Solana RPC request."})
+
+    def solana_history(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 2000:
+                return self._json(400, {"error": "Invalid wallet history request."})
+            payload = json.loads(self.rfile.read(length))
+            address = payload.get("address")
+            years = payload.get("years", 5)
+            if not isinstance(address, str) or not BASE58.fullmatch(address):
+                return self._json(400, {"error": "Enter a valid Solana wallet address."})
+            if years not in (1, 3, 5):
+                return self._json(400, {"error": "Choose a history window of 1, 3, or 5 years."})
+
+            # Helius' parsed address endpoint supports paginated history.
+            # Keep this bounded to 3 x 100 records per request to protect credits.
+            rpc_url = os.environ.get("SOLANA_RPC_URL", "").strip()
+            if "helius" not in rpc_url.lower():
+                return self._json(503, {"error": "Historical activity needs a Helius RPC URL in SOLANA_RPC_URL. Current balance and market analysis still work without it."})
+            api_key = os.environ.get("HELIUS_API_KEY", "").strip()
+            if not api_key:
+                api_key = parse_qs(urlparse(rpc_url).query).get("api-key", [""])[0].strip()
+            if not api_key:
+                return self._json(503, {"error": "Historical activity needs a Helius API key. Add HELIUS_API_KEY to the server environment or use a Helius RPC URL that includes its api-key query parameter."})
+
+            cutoff = int(time.time()) - years * 365 * 24 * 60 * 60
+            transactions = []
+            before_signature = None
+            truncated = False
+            for _ in range(3):
+                params = {"api-key": api_key, "limit": 100, "gte-time": cutoff, "token-accounts": "balanceChanged"}
+                if before_signature:
+                    params["before-signature"] = before_signature
+                url = f"https://api-mainnet.helius-rpc.com/v0/addresses/{quote(address, safe='')}/transactions/?{urlencode(params)}"
+                request = Request(url, headers={"Accept": "application/json", "User-Agent": "Exitability/1.0"})
+                with urlopen(request, timeout=45) as response:
+                    batch = json.loads(response.read())
+                if not isinstance(batch, list):
+                    batch = []
+                transactions.extend(batch)
+                if len(batch) < 100:
+                    break
+                before_signature = batch[-1].get("signature") if isinstance(batch[-1], dict) else None
+                if not before_signature:
+                    break
+            else:
+                truncated = bool(before_signature)
+
+            rows = []
+            protocol_counts = {}
+            incoming = []
+            for tx in transactions:
+                if not isinstance(tx, dict):
+                    continue
+                source = str(tx.get("source") or "")
+                kind = str(tx.get("type") or "")
+                description = str(tx.get("description") or "")
+                searchable = " ".join((source, kind, description)).lower()
+                protocols = [name for name in ("Jupiter", "Jito", "Marinade", "Kamino", "Tensor", "Drift", "Orca", "Raydium", "Sanctum", "Pyth", "Wormhole", "Magic Eden") if name.lower() in searchable]
+                for name in protocols:
+                    protocol_counts[name] = protocol_counts.get(name, 0) + 1
+                for transfer in tx.get("tokenTransfers", []) or []:
+                    if not isinstance(transfer, dict):
+                        continue
+                    recipient = transfer.get("toUserAccount") or transfer.get("to")
+                    if recipient == address:
+                        incoming.append({
+                            "symbol": transfer.get("tokenSymbol") or transfer.get("symbol") or "Unknown token",
+                            "mint": transfer.get("mint") or "",
+                            "amount": transfer.get("tokenAmount") or transfer.get("amount"),
+                            "signature": tx.get("signature", ""),
+                            "timestamp": tx.get("timestamp"),
+                        })
+                rows.append({
+                    "signature": tx.get("signature", ""),
+                    "timestamp": tx.get("timestamp"),
+                    "type": kind or "TRANSACTION",
+                    "source": source or "Unknown program",
+                    "description": description,
+                    "protocols": protocols,
+                })
+            return self._json(200, {
+                "transactions": rows,
+                "incomingTokenTransfers": incoming[:100],
+                "protocolCounts": protocol_counts,
+                "scanned": len(rows),
+                "years": years,
+                "truncated": truncated,
+                "asOf": int(time.time()),
+                "provider": "Helius",
+            })
+        except HTTPError as exc:
+            if exc.code in (401, 403):
+                detail = "Helius denied historical transaction access. Check that SOLANA_RPC_URL has a valid Helius key and plan access for getTransactionsForAddress."
+            elif exc.code == 429:
+                detail = "Helius rate-limited the history scan. Wait briefly and try again."
+            else:
+                detail = f"Helius history request returned HTTP {exc.code}."
+            return self._json(exc.code if 400 <= exc.code < 500 else 502, {"error": detail})
+        except (URLError, TimeoutError):
+            return self._json(502, {"error": "Could not reach Helius history service. Try again shortly."})
+        except (ValueError, TypeError, KeyError) as exc:
+            return self._json(502, {"error": "Helius returned an unreadable history response."})
 
     def jupiter_quotes(self):
         global LAST_JUPITER_CALL
