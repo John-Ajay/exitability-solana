@@ -57,8 +57,8 @@ The screenshots below show the intro page, the liquidity explorer with a wallet 
 
 | Intro page | Liquidity analysis |
 | --- | --- |
-| <img src="assets/screenshots/01-intro.png" alt="Exitability intro page" width="100%"> | <img src="assets/screenshots/02-liquidity-analysis.png" alt="Liquidity explorer with wallet analysis" width="100%"> |
+| <img src="01-intro.png" alt="Exitability intro page" width="100%"> | <img src="02-liquidity-analysis.png" alt="Liquidity explorer with wallet analysis" width="100%"> |
 
 | Holdings and Jupiter quotes | Airdrop Intelligence report |
 | --- | --- |
-| <img src="assets/screenshots/03-holdings-and-quotes.png" alt="Wallet holdings, pool depth, and Jupiter quote controls" width="100%"> | <img src="assets/screenshots/04-airdrop-activity.png" alt="Parsed wallet activity and airdrop intelligence results" width="100%"> |
+| <img src="03-holdings-and-quotes.png" alt="Wallet holdings, pool depth, and Jupiter quote controls" width="100%"> | <img src="04-airdrop-activity.png" alt="Parsed wallet activity and airdrop intelligence results" width="100%"> |
