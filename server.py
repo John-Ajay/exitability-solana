@@ -1,41 +1,36 @@
 """Small local proxy that keeps the CoinGecko API key out of the browser."""
 import json
+import io
 import os
 import re
 import threading
 import time
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 from urllib.request import Request, urlopen
+from flask import Flask, Response, request, send_from_directory
 
 ROOT = Path(__file__).resolve().parent
+PUBLIC_ROOT = ROOT
 BASE58 = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
 AMOUNT = re.compile(r"^[0-9]{1,40}$")
 JUPITER_LOCK = threading.Lock()
 LAST_JUPITER_CALL = 0.0
 SOLANA_RPC_METHODS = {"getBalance", "getTokenAccountsByOwner"}
 DEFAULT_SOLANA_RPC_URL = "https://api.mainnet.solana.com"
+app = Flask(__name__, static_folder=None)
+app.config["MAX_CONTENT_LENGTH"] = 25000
 
 
-class Handler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(ROOT), **kwargs)
-
-    def do_GET(self):
-        if urlparse(self.path).path == "/":
-            self.path = "/welcome.html"
-        return super().do_GET()
-
+class Handler:
     def _json(self, status, payload):
-        body = json.dumps(payload).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        return Response(
+            json.dumps(payload),
+            status=status,
+            content_type="application/json; charset=utf-8",
+            headers={"Cache-Control": "no-store"},
+        )
 
     def do_POST(self):
         if self.path == "/api/solana/rpc":
@@ -295,7 +290,45 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(400, {"error": "Invalid quote request."})
 
 
+class RequestAdapter(Handler):
+    """Expose Flask's request in the small interface used by the API handlers."""
+
+    def __init__(self):
+        self.path = request.path
+        self.headers = request.headers
+        self.rfile = io.BytesIO(request.get_data())
+
+
+@app.get("/")
+def home():
+    return send_from_directory(PUBLIC_ROOT, "welcome.html")
+
+
+@app.get("/<path:filename>")
+def pages(filename):
+    if filename not in {"welcome.html", "index.html", "airdrops.html"}:
+        return Response("Not found", status=404, content_type="text/plain; charset=utf-8")
+    return send_from_directory(PUBLIC_ROOT, filename)
+
+
+@app.post("/api/<path:endpoint>")
+def api(endpoint):
+    adapter = RequestAdapter()
+    adapter.path = "/api/" + endpoint
+    return Handler.do_POST(adapter)
+
+
+@app.errorhandler(413)
+def request_too_large(_error):
+    return Response(
+        json.dumps({"error": "Request body is too large."}),
+        status=413,
+        content_type="application/json; charset=utf-8",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8769"))
     print(f"Exitability listening on 0.0.0.0:{port}")
-    ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
+    app.run(host="0.0.0.0", port=port, threaded=True)

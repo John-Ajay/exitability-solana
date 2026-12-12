@@ -4,17 +4,22 @@ An intro page welcomes visitors, then links into two focused tools: a wallet liq
 
 ## Run locally
 
-Python 3.10+ is required; there are no third-party dependencies. Copy `.env.example` as a reference, then set environment variables in your terminal. The server reads process environment variables; it does not load a `.env` file automatically.
+Python 3.10+ is required. Install the Flask dependency, then set the environment variables in your terminal. The server reads process environment variables; it does not load a `.env` file automatically.
 
 ```powershell
 $env:COINGECKO_API_KEY = "your_analyst_api_key"
 $env:JUPITER_API_KEY = "your_jupiter_api_key" # optional; raises quote rate limits
 $env:SOLANA_RPC_URL = "your_helius_or_other_https_rpc_url"
 $env:HELIUS_API_KEY = "your_helius_api_key" # optional if api-key is already in SOLANA_RPC_URL
+python -m pip install -r requirements.txt
 python server.py
 ```
 
 Then open <http://127.0.0.1:8769> for the intro page. Choose **Open Liquidity Explorer** to enter the existing wallet analysis. CoinGecko and Jupiter keys stay on the server and are never sent to the browser. Do not commit real keys.
+
+## Deploy on Vercel
+
+The app uses Flask for its Python backend and serves the three HTML pages and `/api/*` endpoints from Vercel Functions. Add `COINGECKO_API_KEY`, `JUPITER_API_KEY`, `SOLANA_RPC_URL`, and `HELIUS_API_KEY` in the Vercel project's Environment Variables, then deploy the repository. Vercel Functions do not use Render's always-idle web service model, though serverless functions can still have occasional startup latency. Keep the same variables configured on Render if both deployments are in use.
 
 ## How CoinGecko API is used
 
