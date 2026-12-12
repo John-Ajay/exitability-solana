@@ -18,7 +18,7 @@
   <style>
     .scenarios{display:flex;justify-content:flex-end;gap:9px}.scenario{font-size:10px;line-height:1.35;color:#8e99aa;text-align:right}.scenario b{display:block;color:#e0e6ef;font-size:11px;font-weight:650}.poolname{font-size:12px;color:#c5cfdd}.poolmint{font:10px ui-monospace,monospace;color:#758091}.ratio{font-size:11px;color:#a9b3c2;text-align:right;margin-top:4px}.ratio.high{color:#ffb17c}
   </style>
-  <style>.quote-button{background:#1c2630;border:1px solid #384653;border-radius:7px;color:#dce7f2;padding:8px 10px;cursor:pointer;font-size:11px}.quote-button:hover{border-color:#9cc66b;color:#d8ff9a}.quote-button:disabled{opacity:.55;cursor:wait}.quote-unavailable{color:#8f9bad;font-size:11px}.quote-detail td{background:#0d1117;padding:14px 18px}.quote-grid{display:flex;gap:12px;flex-wrap:wrap}.quote-card{min-width:145px;background:#141a22;border:1px solid #29313c;border-radius:9px;padding:11px 13px}.quote-card small{display:block;color:#8f9bad;font-size:10px}.quote-card b{display:block;font-size:15px;margin:3px 0}.quote-card span{font-size:10px;color:#9facba}.quote-error{color:#ffad9f;font-size:12px}.quote-pending{color:#a8b2c1;font-size:12px}.report-button{background:#1b222c;border:1px solid #384653;border-radius:9px;color:#e6edf6;padding:10px 14px;cursor:pointer;font-weight:650}.report-button:hover{border-color:#9cc66b;color:#d8ff9a}.summary-tools{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.report-hint{font-size:11px;color:#788496}</style>
+  <style>.quote-button{background:#1c2630;border:1px solid #384653;border-radius:7px;color:#dce7f2;padding:8px 10px;cursor:pointer;font-size:11px}.quote-button:hover{border-color:#9cc66b;color:#d8ff9a}.quote-button:disabled{opacity:.55;cursor:wait}.quote-unavailable{color:#8f9bad;font-size:11px}.quote-detail td{background:#0d1117;padding:14px 18px}.quote-grid{display:flex;gap:12px;flex-wrap:wrap}.quote-card{min-width:145px;background:#141a22;border:1px solid #29313c;border-radius:9px;padding:11px 13px}.quote-card small{display:block;color:#8f9bad;font-size:10px}.quote-card b{display:block;font-size:15px;margin:3px 0}.quote-card span{font-size:10px;color:#9facba}.quote-error{color:#ffad9f;font-size:12px}.quote-pending{color:#a8b2c1;font-size:12px}.report-button{background:#1b222c;border:1px solid #384653;border-radius:9px;color:#e6edf6;padding:10px 14px;cursor:pointer;font-weight:650}.report-button:hover{border-color:#9cc66b;color:#d8ff9a}.summary-tools{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.report-hint{font-size:11px;color:#788496}.chart-button{display:inline-block;margin-top:6px;background:transparent;border:1px solid #384653;border-radius:7px;color:#b8d985;padding:6px 8px;cursor:pointer;font-size:10px}.chart-panel{margin-top:18px;padding:18px;background:#11151d;border:1px solid #29313c;border-radius:14px}.chart-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.chart-head h3{margin:0;font-size:16px}.chart-controls{display:flex;gap:6px}.chart-controls button{background:#171d26;color:#aeb8c6;border:1px solid #303947;border-radius:7px;padding:6px 10px;cursor:pointer}.chart-controls button.active{color:#16200c;background:#c7f36b;border-color:#c7f36b}.chart-meta{display:flex;gap:14px;align-items:center;color:#9aa6b8;font-size:12px;margin-top:6px}.chart-meta strong{font-size:17px;color:#eaf0f7}.chart-meta .positive{color:#c7f36b}.chart-meta .negative{color:#ff8f88}.chart-svg{width:100%;height:230px;display:block;margin-top:14px;overflow:visible}.chart-empty{height:230px;display:grid;place-items:center;color:#9aa6b8;font-size:13px;text-align:center}.chart-axis{display:flex;justify-content:space-between;color:#7f8b9b;font-size:10px}.pnl-note{margin-top:14px;background:#121820;border:1px solid #303947;border-radius:12px;padding:15px;color:#aab5c4;font-size:12px}.pnl-note b{color:#eaf0f7}.trend-line{fill:none;stroke:#c7f36b;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.trend-fill{fill:url(#chartFill);opacity:.24}.grid-line{stroke:#29313c;stroke-width:1;stroke-dasharray:3 5}</style>
 </head>
 <body>
   <main class="shell">
@@ -35,6 +35,8 @@
       <div class="cards"><div class="stat"><label>Spot portfolio estimate</label><strong id="total-value">—</strong><small>Priced holdings only · CoinGecko</small></div><div class="stat"><label>Priced assets</label><strong id="asset-count">—</strong><small id="coverage">of discovered holdings</small></div><div class="stat"><label>Largest holding / pool reserves</label><strong id="lowest-coverage">—</strong><small>Concentration indicator across priced holdings</small></div><div class="stat"><label>Assets with route quotes</label><strong id="quote-count">0</strong><small>Quote-only Jupiter requests in this snapshot</small></div></div><span id="sol-balance" hidden></span>
       <div id="market-warning" class="note" style="display:none;margin-bottom:14px"></div>
       <div class="table-wrap"><div class="table-title"><span>Holdings, pool depth, and quoted output</span><a class="data-credit" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Data provided by CoinGecko API ↗</a></div><div class="table-scroll"><table><thead><tr><th>Asset / mint</th><th class="num">Spot value</th><th>Top pool</th><th class="num">Pool reserves</th><th class="num">24h volume</th><th class="num">Days at 5% / 10% / 20%</th><th>Jupiter route quotes</th></tr></thead><tbody id="holdings"></tbody></table></div></div>
+      <section id="chart-panel" class="chart-panel" aria-label="Token price trend"><div class="chart-head"><div><h3 id="chart-title">Token price trend</h3><div class="chart-meta"><strong id="chart-change">Choose a token with chart history</strong><span id="chart-subtitle">CoinGecko on-chain daily closes</span></div></div><div class="chart-controls"><button data-days="7">7D</button><button class="active" data-days="30">30D</button><button data-days="90">90D</button></div></div><div id="chart-content" class="chart-empty">Choose “Chart” beside a priced holding to load its price history.</div><div class="chart-axis"><span id="chart-start"></span><span id="chart-end"></span></div></section>
+      <section class="pnl-note"><b>Wallet P&amp;L confidence</b><div id="pnl-confidence">Current market value and Jupiter exit quotes are available for this snapshot. Historical wallet activity can indicate observed swaps, but complete cost basis may be missing when activity predates the bounded scan, came from another wallet, or includes transfers/airdrops. Exitability therefore shows marked value and exit evidence without inventing a realized or unrealized P&amp;L figure.</div><button class="report-button" id="scan-pnl-history" style="margin-top:12px">Scan history for P&amp;L evidence</button><div id="pnl-history-result" style="margin-top:10px"></div></section>
       <div class="note"><b>Quote note:</b> Jupiter quotes are requested without a taker, so the API returns pricing only and no transaction for signing. Quotes are momentary estimates; a later swap can differ. “Quote vs spot” compares USDC output with the corresponding CoinGecko spot value. The difference includes route pricing, fees, and timing, so it is not a pure price-impact measure. No swap is executed.</div>
     </section>
     <footer class="footer"><span><i class="pulse"></i>Solana mainnet · read-only</span><span class="source"><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Market data provided by CoinGecko API</a> · refreshed per lookup</span></footer>
@@ -47,6 +49,9 @@
     let currentHoldings = [];
     let snapshotAt = null;
     let snapshotTotal = 0;
+    let selectedChartIndex = null;
+    let selectedChartDays = 30;
+    let chartRequestId = 0;
     const short = (s) => s.length > 17 ? `${s.slice(0,7)}…${s.slice(-6)}` : s;
     async function rpc(method, params) {
       const response = await fetch("/api/solana/rpc", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({method,params})});
@@ -109,9 +114,52 @@
           ? '<span class="quote-unavailable">No balance to quote</span>'
           : '<button class="quote-button" data-quote-index="' + index + '">Quote ' + quoteSizes + ' size' + (quoteSizes === 1 ? '' : 's') + '</button>';
       const scenarios = '<div class="scenarios"><div class="scenario">5%<b>' + days(.05) + '</b></div><div class="scenario">10%<b>' + days(.10) + '</b></div><div class="scenario">20%<b>' + days(.20) + '</b></div></div><div class="ratio' + (ratio > .25 ? ' high' : '') + '">' + (ratio === null ? 'Holding / pool: —' : 'Holding ÷ top-pool reserves: ' + (ratio * 100).toFixed(1) + '%') + '</div>';
-      return '<tr><td><div class="token"><span class="coin">' + esc(h.isSol ? '◎' : (h.ticker || 'SPL').slice(0,4).toUpperCase()) + '</span><div><div>' + esc(h.name) + '</div><div class="mint">' + esc(h.isSol ? 'Native SOL' : short(h.mint)) + '</div></div></div></td><td class="num">' + usd(value) + '</td><td>' + pool + '</td><td class="num">' + usd(h.poolReserve) + '</td><td class="num">' + usd(h.volume) + '</td><td>' + scenarios + '</td><td>' + quoteControl + '</td></tr><tr class="quote-detail" id="quote-detail-' + index + '" hidden><td colspan="7"></td></tr>';
+      const chartControl = Number.isFinite(h.price) ? '<button class="chart-button" data-chart-index="' + index + '">Chart trend</button>' : '';
+      return '<tr><td><div class="token"><span class="coin">' + esc(h.isSol ? '◎' : (h.ticker || 'SPL').slice(0,4).toUpperCase()) + '</span><div><div>' + esc(h.name) + '</div><div class="mint">' + esc(h.isSol ? 'Native SOL' : short(h.mint)) + '</div>' + chartControl + '</div></div></td><td class="num">' + usd(value) + '</td><td>' + pool + '</td><td class="num">' + usd(h.poolReserve) + '</td><td class="num">' + usd(h.volume) + '</td><td>' + scenarios + '</td><td>' + quoteControl + '</td></tr><tr class="quote-detail" id="quote-detail-' + index + '" hidden><td colspan="7"></td></tr>';
     }
     function updateQuoteCount() { $("quote-count").textContent = String(currentHoldings.filter(h=>Array.isArray(h.quoteResults)).length); }
+    function updatePnlConfidence() {
+      const priced = currentHoldings.filter(h=>Number.isFinite(h.price)).length;
+      const quoted = currentHoldings.filter(h=>Array.isArray(h.quoteResults) && h.quoteResults.some(q=>q.outAmount)).length;
+      $("pnl-confidence").innerHTML = '<b>' + priced + ' priced assets</b> contribute to the current marked portfolio value; <b>' + quoted + ' assets</b> have a successful Jupiter quote in this session. A quote estimates a possible exit now, while a trend chart shows market movement. Neither proves your acquisition cost. Complete wallet P&amp;L remains unverified without complete swap lots, transfer provenance, and historical price coverage.';
+    }
+    async function scanPnlHistory() {
+      const button=$("scan-pnl-history"), output=$("pnl-history-result"), wallet=$("wallet").textContent;
+      if(!wallet)return; button.disabled=true; button.textContent='Scanning up to 3 years…'; output.textContent='Reading recent parsed wallet activity from Helius…';
+      try {
+        const response=await fetch('/api/solana/history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:wallet,years:3})});
+        const body=await response.json(); if(!response.ok)throw new Error(body.error||'History scan failed.');
+        const rows=body.transactions||[], swaps=rows.filter(t=>/swap/i.test((t.type||'')+' '+(t.description||''))).length, incoming=(body.incomingTokenTransfers||[]).length;
+        output.innerHTML='<b>Observed in this scan:</b> '+esc(String(rows.length))+' transactions · '+esc(String(swaps))+' swap-labeled transactions · '+esc(String(incoming))+' incoming token transfers'+(body.truncated?' · scan reached its 300-transaction cap':'')+'. <b>Basis confidence: incomplete.</b> The scan is capped, transfer provenance may be unknown, and wallet history cannot include activity from other addresses. No P&amp;L amount is reported until lots can be matched reliably.';
+      } catch(error) { output.textContent=error.message||'Could not read wallet activity.'; }
+      finally {button.disabled=false;button.textContent='Refresh P&L evidence scan';}
+    }
+    async function loadChart(index, days=selectedChartDays) {
+      const holding = currentHoldings[index]; if (!holding || !Number.isFinite(holding.price)) return;
+      selectedChartIndex = index; selectedChartDays = days; const requestId = ++chartRequestId;
+      $("chart-title").textContent = holding.name + ' (' + (holding.ticker || 'token') + ') · price trend';
+      $("chart-change").textContent = 'Loading ' + days + ' days…'; $("chart-change").className = '';
+      $("chart-subtitle").textContent = 'CoinGecko on-chain daily closes'; $("chart-content").className = 'chart-empty'; $("chart-content").textContent = 'Loading price history…';
+      $("chart-start").textContent = ''; $("chart-end").textContent = '';
+      document.querySelectorAll('.chart-controls button').forEach(b=>b.classList.toggle('active',Number(b.dataset.days)===days));
+      try {
+        const response = await fetch('/api/coingecko/ohlcv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:holding.address,days})});
+        const body = await response.json(); if (!response.ok) throw new Error(body.error || 'Could not load token price history.');
+        if (requestId !== chartRequestId) return;
+        const rows = body.data?.attributes?.ohlcv_list || body.ohlcv_list || [];
+        const points = rows.map(r=>({time:Number(r[0]),close:Number(r[4])})).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.close)&&p.close>0).sort((a,b)=>a.time-b.time);
+        if (!points.length) throw new Error('CoinGecko has no chart history for this token and range.');
+        const first=points[0], last=points[points.length-1], change=(last.close/first.close-1)*100;
+        const width=920,height=230,pad=18,min=Math.min(...points.map(p=>p.close)),max=Math.max(...points.map(p=>p.close)),span=max-min||Math.max(max*.01,1e-12);
+        const coords=points.map((p,i)=>({x:pad+i*(width-pad*2)/Math.max(1,points.length-1),y:height-pad-(p.close-min)/span*(height-pad*2)}));
+        const line=coords.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' '), area=line+' L '+coords[coords.length-1].x.toFixed(1)+' '+(height-pad)+' L '+coords[0].x.toFixed(1)+' '+(height-pad)+' Z';
+        const color=change>=0?'#c7f36b':'#ff8f88';
+        $("chart-content").className=''; $("chart-content").innerHTML='<svg class="chart-svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+esc(holding.name)+' daily closing price chart"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="'+color+'"/><stop offset="100%" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs><line class="grid-line" x1="0" y1="60" x2="'+width+'" y2="60"/><line class="grid-line" x1="0" y1="115" x2="'+width+'" y2="115"/><line class="grid-line" x1="0" y1="170" x2="'+width+'" y2="170"/><path class="trend-fill" d="'+area+'"/><path class="trend-line" style="stroke:'+color+'" d="'+line+'"/></svg>';
+        $("chart-change").textContent=(change>=0?'+':'')+change.toFixed(2)+'% over '+days+' days'; $("chart-change").className=change>=0?'positive':'negative'; $("chart-subtitle").textContent='Start '+usd(first.close)+' · latest close '+usd(last.close)+' · current spot '+usd(holding.price);
+        $("chart-start").textContent=new Date(first.time*1000).toLocaleDateString(); $("chart-end").textContent=new Date(last.time*1000).toLocaleDateString();
+        $("chart-panel").scrollIntoView({behavior:'smooth',block:'center'});
+      } catch(error) { if(requestId!==chartRequestId)return; $("chart-content").className='chart-empty'; $("chart-content").textContent=error.message || 'Price history is unavailable.'; $("chart-change").textContent='No trend data'; $("chart-change").className=''; }
+    }
     function downloadReport() {
       if (!currentHoldings.length) return;
       const e = esc, timestamp = snapshotAt ? snapshotAt.toLocaleString() : new Date().toLocaleString();
@@ -138,7 +186,7 @@
         const response = await fetch("/api/jupiter/quotes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({inputMint:h.address,outputMint:USDC_MINT,quotes})});
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || "Jupiter quote request failed.");
-        h.quoteResults = body.quotes || []; updateQuoteCount();
+        h.quoteResults = body.quotes || []; updateQuoteCount(); updatePnlConfidence();
         const cards = (body.quotes || []).map(q=>{
           if (!q.outAmount) return '<div class="quote-card"><small>' + esc(q.share + '% holding') + '</small><b class="quote-error">' + esc(q.error || "No route found") + '</b></div>';
           const output = Number(q.outAmount)/1e6, spot = Number.isFinite(h.price) ? h.balance*h.price*Number(q.share)/100 : null;
@@ -147,7 +195,7 @@
           return '<div class="quote-card"><small>' + esc(q.share + '% holding · ' + (q.router || "Jupiter")) + '</small><b>' + usd(output) + ' USDC</b><span>' + esc(diffText) + ' · fee ' + esc(q.feeBps==null?"—":q.feeBps + " bps") + '</span></div>';
         }).join("");
         detail.firstElementChild.innerHTML = '<div class="quote-grid">' + cards + '</div>';
-      } catch(e) { h.quoteResults = [{share:"Quote request",error:e.message || "Jupiter quotes are unavailable."}]; updateQuoteCount(); detail.firstElementChild.innerHTML = '<div class="quote-error">' + esc(e.message || "Jupiter quotes are unavailable.") + '</div>'; }
+      } catch(e) { h.quoteResults = [{share:"Quote request",error:e.message || "Jupiter quotes are unavailable."}]; updateQuoteCount(); updatePnlConfidence(); detail.firstElementChild.innerHTML = '<div class="quote-error">' + esc(e.message || "Jupiter quotes are unavailable.") + '</div>'; }
       finally { button.disabled = false; button.textContent = "Refresh quotes"; }
     }
     async function lookup() {
@@ -196,14 +244,15 @@
         $("wallet").textContent = address; $("asof").textContent = `Read ${new Date().toLocaleString()}`;
         $("asset-count").textContent = `${priced.length} / ${holdings.length}`; $("coverage").textContent = "holdings with a CoinGecko price"; $("total-value").textContent = usd(total); $("sol-balance").textContent = `${fmt(sol.value,9,4)} SOL`;
         const warning = $("market-warning"); warning.style.display = marketError ? "block" : "none"; warning.textContent = marketError ? `Balances loaded, but CoinGecko pricing is unavailable: ${marketError}` : "";
-        currentHoldings = holdings; updateQuoteCount();
+        currentHoldings = holdings; updateQuoteCount(); updatePnlConfidence();
         $("holdings").innerHTML = holdings.length ? holdings.map((h,i)=>renderHolding(h,i)).join("") : '<tr><td colspan="7" class="empty">No non-zero SOL or SPL balances were found.</td></tr>';
         $("summary").style.display = "block"; $("summary").scrollIntoView({behavior:"smooth",block:"start"});
       } catch (e) { error.textContent = e.message || "Could not read this wallet. Please retry."; error.style.display = "block"; }
       finally { button.disabled = false; button.textContent = "Analyze wallet ↗"; }
     }
-    $("holdings").addEventListener("click",e=>{const button=e.target.closest("[data-quote-index]");if(button)requestQuotes(Number(button.dataset.quoteIndex));});
-    $("download-report").addEventListener("click",downloadReport); $("load").addEventListener("click", lookup); $("address").addEventListener("keydown", e=>{if(e.key==="Enter") lookup();});
+    $("holdings").addEventListener("click",e=>{const chart=e.target.closest('[data-chart-index]');if(chart){loadChart(Number(chart.dataset.chartIndex));return;}const button=e.target.closest("[data-quote-index]");if(button)requestQuotes(Number(button.dataset.quoteIndex));});
+    document.querySelector('.chart-controls').addEventListener('click',e=>{const b=e.target.closest('[data-days]');if(b&&selectedChartIndex!==null)loadChart(selectedChartIndex,Number(b.dataset.days));});
+    $("download-report").addEventListener("click",downloadReport); $("scan-pnl-history").addEventListener('click',scanPnlHistory); $("load").addEventListener("click", lookup); $("address").addEventListener("keydown", e=>{if(e.key==="Enter") lookup();});
   </script>
 </body>
 </html>

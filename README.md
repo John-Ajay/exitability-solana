@@ -48,13 +48,19 @@ Each holding row can request quotes for 25%, 50%, and 100% of that token balance
 
 The quote-to-spot difference compares Jupiter's quoted USDC output with CoinGecko's spot valuation for the same amount. It includes routing, fees, and quote timing, so it should not be interpreted as a pure price-impact figure.
 
+## Price trends and P&L confidence
+
+Priced holdings have a **Chart trend** action with 7, 30, and 90 day views. The backend requests CoinGecko's on-chain token OHLCV data for Solana and keeps the API key server-side. The chart plots daily USD closing prices and reports the change over the selected window. A missing chart is shown as unavailable when CoinGecko has no history for a token. The API documents token-address OHLCV as available on Analyst plans and above: [CoinGecko OHLCV data](https://www.coingecko.com/en/api/ohlc-data).
+
+The wallet P&L confidence panel reports priced asset and successful Jupiter quote coverage, and can scan the same bounded Helius history for swap-labeled activity and incoming transfers. It does not claim exact realized or unrealized P&L: a 300-transaction scan cannot prove complete acquisition lots, external-wallet provenance, or the historical price for every transfer. The panel explains this missing-basis limit instead of treating current value or a route quote as profit.
+
 ## Portfolio report
 
 After loading a wallet, **Download report** saves a standalone HTML file locally. It contains the wallet snapshot, priced-asset coverage, concentration indicator, token balances and values, top-pool depth and 24-hour volume, plus any Jupiter quote-only results requested during the current session. The report is generated in the browser; it is not uploaded or shared. Volume-based exit estimates remain heuristics and are intentionally labeled as such in the app.
 
 ## Built during the hackathon
 
-Exitability was built for the Long Tail hackathon. The hackathon work includes read-only Solana wallet discovery, CoinGecko API token and pool enrichment, liquidity and volume context, Jupiter quote-only comparisons, and the downloadable local report.
+Exitability was built for the Long Tail hackathon. The hackathon work includes read-only Solana wallet discovery, CoinGecko API token, pool and OHLCV enrichment, liquidity and volume context, selectable price trend charts, a bounded P&L evidence and confidence view, Jupiter quote-only comparisons, and the downloadable local report.
 
 ## Screenshots
 

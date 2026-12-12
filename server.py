@@ -39,6 +39,8 @@ class Handler:
             return self.jupiter_quotes()
         if self.path == "/api/solana/history":
             return self.solana_history()
+        if self.path == "/api/coingecko/ohlcv":
+            return self.coingecko_ohlcv()
         if self.path != "/api/coingecko/tokens":
             return self._json(404, {"error": "Not found"})
         key = os.environ.get("COINGECKO_API_KEY", "").strip()
@@ -70,6 +72,40 @@ class Handler:
             return self._json(502, {"error": "Could not reach CoinGecko. Try again shortly."})
         except (ValueError, TypeError, KeyError):
             return self._json(400, {"error": "Invalid request."})
+
+    def coingecko_ohlcv(self):
+        key = os.environ.get("COINGECKO_API_KEY", "").strip()
+        if not key:
+            return self._json(503, {"error": "Set COINGECKO_API_KEY in the server environment to enable CoinGecko charts."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 2000:
+                return self._json(400, {"error": "Invalid chart request size."})
+            payload = json.loads(self.rfile.read(length))
+            address = payload.get("address")
+            days = payload.get("days", 30)
+            if not isinstance(address, str) or not BASE58.fullmatch(address):
+                return self._json(400, {"error": "Invalid token mint."})
+            if days not in (7, 30, 90):
+                return self._json(400, {"error": "Choose a chart range of 7, 30, or 90 days."})
+            params = urlencode({"aggregate": 1, "limit": days, "currency": "usd"})
+            url = f"https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/{quote(address, safe='')}/ohlcv/day?{params}"
+            upstream = Request(url, headers={"x-cg-pro-api-key": key, "Accept": "application/json"})
+            with urlopen(upstream, timeout=25) as response:
+                data = json.loads(response.read())
+            return self._json(200, data)
+        except HTTPError as exc:
+            if exc.code == 404:
+                return self._json(404, {"error": "CoinGecko has no on-chain price history for this token."})
+            try:
+                detail = json.loads(exc.read()).get("error", "CoinGecko chart request failed.")
+            except Exception:
+                detail = "CoinGecko chart request failed. Check API plan access and try again."
+            return self._json(exc.code if 400 <= exc.code < 500 else 502, {"error": str(detail)})
+        except (URLError, TimeoutError):
+            return self._json(502, {"error": "Could not reach CoinGecko chart data. Try again shortly."})
+        except (ValueError, TypeError, KeyError):
+            return self._json(400, {"error": "Invalid chart request."})
 
     def solana_rpc(self):
         try:
