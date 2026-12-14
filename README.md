@@ -81,3 +81,11 @@ The screenshots below show the intro page, the liquidity explorer with a wallet 
 ### Airdrop Intelligence report
 
 ![Parsed wallet activity and airdrop intelligence results](04-airdrop-activity.png)
+
+
+## Demo video
+[Watch the 2:47 demo](https://youtu.be/b282_YKIsaM) (Unlisted)
+
+## Hackathon additions (from 1 Dec)
+
+Added CoinGecko on-chain price trend charts and a wallet P&L evidence and confidence panel using bounded Helius activity history.
